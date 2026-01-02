@@ -1,0 +1,37 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Parking {
+  id          String   @id @default(uuid())
+  name        String
+  address     String
+  capacity    Int
+  hourlyRate  Float
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sections    Section[]
+
+  @@map("parkings")
+}
+
+model Section {
+  id            String   @id @default(uuid())
+  name          String
+  type          String
+  numberOfspots Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  parkingId     String
+  parking       Parking  @relation(fields: [parkingId], references: [id])
+
+  @@map("sections")
+}

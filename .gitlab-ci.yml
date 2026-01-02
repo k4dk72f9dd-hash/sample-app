@@ -1,0 +1,41 @@
+image: node:18
+
+stages:
+  - build
+  - deploy
+
+variables:
+  # Adjust as needed
+  AWS_REGION: "us-east-1"
+
+cache:
+  paths:
+    - node_modules/
+
+build:
+  stage: build
+  tags: []
+  script:
+    - apt-get update && apt-get install -y python3-pip zip unzip --no-install-recommends
+    - pip3 install --upgrade awscli
+    - npm ci
+    - npm run build
+    - npm ci --production --omit=dev
+    - zip -r function.zip dist node_modules package.json
+  artifacts:
+    paths:
+      - function.zip
+    expire_in: 1 hour
+
+deploy:
+  stage: deploy
+  script:
+    - apt-get update && apt-get install -y python3-pip zip unzip --no-install-recommends
+    - pip3 install --upgrade awscli
+    - if [ -z "$LAMBDA_FUNCTION_NAME" ]; then echo "LAMBDA_FUNCTION_NAME not set"; exit 1; fi
+    - aws sts get-caller-identity
+    - aws lambda update-function-code --function-name "$LAMBDA_FUNCTION_NAME" --zip-file fileb://function.zip --region "$AWS_REGION"
+  dependencies:
+    - build
+  only:
+    - main

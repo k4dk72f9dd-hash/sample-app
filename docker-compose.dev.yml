@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: parking-db-dev
+    environment:
+      POSTGRES_USER: parking_user
+      POSTGRES_PASSWORD: parking_password
+      POSTGRES_DB: parking_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parking_user -d parking_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - parking-network-dev
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: parking-app-dev
+    environment:
+      DATABASE_URL: postgresql://parking_user:parking_password@postgres:5432/parking_db?schema=public
+      NODE_ENV: development
+    ports:
+      - "4000:4000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/dist
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - parking-network-dev
+    command: sh -c "npx prisma migrate deploy || npx prisma migrate dev --name init && npm run dev"
+
+volumes:
+  postgres_data_dev:
+
+networks:
+  parking-network-dev:
+    driver: bridge
+

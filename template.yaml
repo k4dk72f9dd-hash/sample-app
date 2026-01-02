@@ -1,0 +1,41 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Parking CRUD API with GraphQL and AWS Lambda
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: nodejs18.x
+    Environment:
+      Variables:
+        DATABASE_URL: !Ref DatabaseUrl
+
+Resources:
+  ParkingGraphQLFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: dist/lambda.graphqlHandler
+      CodeUri: .
+      Events:
+        GraphQLApi:
+          Type: HttpApi
+          Properties:
+            Path: /graphql
+            Method: post
+        GraphQLApiGet:
+          Type: HttpApi
+          Properties:
+            Path: /graphql
+            Method: get
+
+Parameters:
+  DatabaseUrl:
+    Type: String
+    Description: PostgreSQL database connection string
+    NoEcho: true
+
+Outputs:
+  GraphQLApiUrl:
+    Description: GraphQL API endpoint URL
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/graphql"
